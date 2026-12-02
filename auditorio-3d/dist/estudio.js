@@ -1,6 +1,66 @@
 'use strict';
 
 const byId = id => document.getElementById(id);
+const cotizacion = plantaAuditorio.cotizacion;
+const referenciasCatalogo = {
+  PR: {
+    producto:'FOS Bicolor 200W Fresnel',
+    ficha:'https://www.fos-lighting.eu/fos-bicolor-200w-fresnel-p-2768.html',
+    imagen:'https://www.fos-lighting.eu/uploads/products_0_image_2768.jpg'
+  },
+  AL: {
+    producto:'Jobet Golden Par 1815S',
+    ficha:'https://www.jobetlight.com/products/golden-par-1815s.html',
+    imagen:'https://17194814.s21i.faiusr.com/2/ABUIABACGAAgjLfwggYo6OOFqQUwoAY4vAU.jpg'
+  },
+  PO: {
+    producto:'ProLott TourPAR Hex18',
+    ficha:'https://prolott.com/product/en/Par18-hex.html',
+    imagen:'https://prolott.com/Uploads/products/2023-06-16/en-18H-X-uv-1.jpg'
+  }
+};
+const usd = new Intl.NumberFormat('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
+byId('quote-date').textContent = cotizacion.fecha;
+byId('quote-terms').textContent = cotizacion.cantidad+' unidades · Sin factura · '+cotizacion.garantia+' meses de garantía · Carcasa de aluminio';
+byId('quote-total').textContent = 'US$ '+usd.format(cotizacion.total);
+byId('quote-items').innerHTML = cotizacion.partidas.map(p => {
+  const referencia=referenciasCatalogo[p.ramal];
+  return `
+  <article class="quote-card" id="cotizacion-${p.ramal.toLowerCase()}" style="--fixture-color:${p.color}">
+    <div class="quote-card-copy">
+      <p class="quote-bridge"><span>${p.ramal}</span> ${p.puente} · ${p.puntos}</p>
+      <h3>${p.modelo}</h3>
+      <p class="quote-kind">${p.tipo}</p>
+    </div>
+    <div class="quote-visuals">
+      <figure>
+        <a href="recursos/lightmax/${p.imagen}"><img src="recursos/lightmax/${p.imagen}" loading="lazy" alt="${p.leyendaImagen}"></a>
+        <figcaption>${p.ramal==='PR'?p.leyendaImagen:'Esquema del visor para esta posición.'}</figcaption>
+      </figure>
+      <figure class="quote-catalog">
+        <a href="${referencia.ficha}" aria-label="Ver el catálogo de ${referencia.producto}">
+          <img src="${referencia.imagen}" loading="lazy" referrerpolicy="no-referrer" alt="Foto de catálogo de ${referencia.producto}">
+          <span class="quote-photo-fallback" hidden>Ver foto en el catálogo</span>
+        </a>
+        <figcaption>Otra marca · <b>${referencia.producto}</b></figcaption>
+      </figure>
+    </div>
+    <div class="quote-card-copy">
+      <p>${p.uso}</p>
+      <p class="quote-specs">${p.especificaciones}</p>
+      <a href="?montaje=proposed&amp;luz=${p.visor}#maqueta">Ver ${p.puntos.split(' a ')[0]} en la maqueta</a>
+    </div>
+    <div class="quote-cost"><span>${p.cantidad} × US$ ${usd.format(p.precio)}</span><strong>US$ ${usd.format(p.subtotal)}</strong></div>
+  </article>`;
+}).join('');
+for (const foto of document.querySelectorAll('.quote-catalog img')) {
+  const mostrarEnlace = () => {
+    foto.hidden = true;
+    foto.nextElementSibling.hidden = false;
+  };
+  foto.addEventListener('error', mostrarEnlace, {once:true});
+  if (foto.complete && !foto.naturalWidth) mostrarEnlace();
+}
 const cameras = {
   orbit: ['Perspectiva', 'Perspectiva general'],
   front: ['Frente', 'Frente del escenario'],
@@ -14,8 +74,8 @@ const cameras = {
 const zones = {
   house: ['Sala RGBW', 'Cinco filas de nueve puntos PL‑01 y LD‑01. Blanco de lectura y ambiente RGB según los modelos que se seleccionen.'],
   front: ['Frontal existente', 'Dos Fresnel P3 en los extremos, dos COB P2 hacia el interior y cuatro PAR P4 en el centro. El enfoque se ajusta en cada aparato.'],
-  top: ['Superior del escenario', 'Ocho PAR LED RGBAW en el puente sobre el altar iluminan la banda y las voces.'],
-  back: ['Contraluz', 'Ocho PAR LED RGBAW en el puente posterior separan a los intérpretes del fondo.'],
+  top: ['Superior del escenario', 'Ocho '+cotizacion.porPuente.AL.modelo+' dan luz superior de banda y voces en blanco o color.'],
+  back: ['Contraluz', 'Ocho '+cotizacion.porPuente.PO.modelo+' dan contraluz de color en el puente posterior.'],
   left: ['Danza izquierda', 'Dos Fresnel blancos y dos PAR LED RGBAW comparten el puente diagonal izquierdo de 4 m.'],
   right: ['Danza derecha', 'Dos Fresnel blancos y dos PAR LED RGBAW comparten el puente diagonal derecho de 4 m.'],
   moving: ['Móviles MH4–MH7', 'Cuatro móviles sobre el público se orientan hacia las tarimas o hacia los muros.'],
@@ -24,7 +84,7 @@ const zones = {
   ambient: ['Bañadores laterales', 'Cuatro bañadores RGB proyectan color en los muros junto a las tarimas.'],
   pixels: ['Barras de píxeles', 'Cuatro barras verticales enmarcan el banner.'],
   music: ['Móviles de música', 'Dos cabezas wash en la barra posterior se orientan dentro del escenario.'],
-  principal: ['PAR del puente principal','Ocho PAR LED RGBAW nuevos comparten el puente con los ocho frontales existentes.']
+  principal: ['Principal nuevo','Ocho Fresnel bicolor '+cotizacion.porPuente.PR.modelo+' para luz blanca frontal comparten el puente con los ocho frontales existentes.']
 };
 const futureZones = new Set(['ambient','pixels','music']);
 const presets = {
@@ -41,7 +101,7 @@ const presets = {
     description:'Solo se encienden los colgantes del público. En blanco al 100 %, esta escena corresponde al cálculo de cobertura.'},
   mellow:{name:'Adoración íntima',  levels:[24,64,37,25,12,12,0,38,32,43,52,24,38], color:'#5784df', aim:'dance',
     scenicColors:{principal:'#ffe4bc',top:'#c6d7ff',dancePar:'#5a78cf',back:'#699cff',bars:'#233fa9',par:'#7388fa',ambient:'#4268f2',pixels:'#ffac56',music:'#ffe1bb'},
-    description:'Los PAR del principal iluminan las voces en cálido. El azul del altar y del posterior se acompaña con barras ámbar en los extremos del banner.'},
+    description:'Los Fresnel del principal iluminan las voces en blanco cálido. El azul del altar y del posterior se acompaña con acentos alrededor del banner.'},
   music:{name:'Alabanza',  levels:[36,66,44,62,35,35,24,64,72,78,92,83,58], color:'#986aff', aim:'dance',
     scenicColors:{principal:'#ffe9d7',top:'#78c6ff',dancePar:'#ae67ff',back:'#7c7aff',moving:'#2bc8ff',bars:'#3f2cdb',par:'#586dff',ambient:'#bd5aff',pixels:'#52e5ff',music:'#4ae5fa'},
     description:'Al blanco del principal, el azul superior y el contraluz violeta se suman cuatro bañadores de muro, cuatro barras cian y dos móviles en el puente posterior.'}
@@ -66,13 +126,13 @@ let playing = false;
 const inventoryNotes = {
   existing:'Ocho frontales P2, P3 y P4, cuatro móviles MH4–MH7 sobre el público y cuatro PAR LED de piso. Cuatro barras LED de piso completan el montaje existente.',
   all:'El montaje completo reúne las luces instaladas y la propuesta para danza, escenario y público.',
-  proposed:'Dos diagonales de danza, ocho PAR en cada uno de los tres puentes de escenario y 45 puntos de sala en la distribución de referencia.',
+  proposed:'77 puntos de la fase base. Ocho de danza, 24 de escenario con la opción LIGHTMAX PRO y 45 de sala.',
   future:'El montaje completo incorpora 10 luminarias futuras. Incluye bañadores de muro, barras de fondo y dos móviles de música.'
 };
 const soloDescriptions = {
   all:{
-    mellow:'Los PAR del principal dan blanco cálido a las voces. El altar y el posterior añaden azul suave.',
-    music:'Los 24 PAR del escenario combinan blanco frontal, azul superior y contraluz violeta. Las diagonales dan blanco y color a danza.'
+    mellow:'Los Fresnel del principal dan blanco cálido a las voces. El altar y el posterior añaden azul suave.',
+    music:'El principal da blanco frontal, el puente del altar añade azul y el posterior da contraluz violeta. Las diagonales dan blanco y color a danza.'
   },
   existing:{
     mellow:'Los frontales mantienen las voces en blanco y las luces de piso tiñen el banner de azul.',
@@ -84,16 +144,16 @@ const soloDescriptions = {
   },
   proposed:{
     mellow:'Los tres puentes dan blanco y azul al altar. Los Fresnel laterales mantienen luz suave para danza.',
-    music:'Ocho PAR por puente dibujan tres capas de escenario. Cada tarima recibe el cruce de los Fresnel y dos PAR violetas.',
+    music:'Ocho luces por puente dibujan tres capas de escenario. Cada tarima recibe el cruce de los Fresnel y dos PAR violetas.',
     dance:'Cada diagonal cruza el blanco de dos Fresnel sobre una tarima y añade el color de dos PAR RGBAW.',
-    sermon:'Los PAR del principal y del altar refuerzan los rostros. La sala queda en blanco tenue.',
+    sermon:'Los Fresnel del principal y la luz superior del altar refuerzan los rostros. La sala queda en blanco tenue.',
     event:'El contraluz baña las siluetas en magenta y la sala toma un tono violeta.',
     hall:'Los colgantes iluminan el público en blanco al 100 %, como en el mapa de cobertura.'
   }
 };
 function previewUrl(camera, mode=inventory) {
   const cue=lastPreset;
-  return 'recursos/vistas/' + (mode === 'all' ? '' : mode + '/') + (cue === 'dance' ? '' : cue + '/') + camera + '.webp?v=frente26';
+  return 'recursos/vistas/' + (mode === 'all' ? '' : mode + '/') + (cue === 'dance' ? '' : cue + '/') + camera + '.webp?v=lightmax26';
 }
 function refreshPreviews() {
   byId('cameras').querySelectorAll('button').forEach(b => b.querySelector('img').src = previewUrl(b.dataset.camera).replace('recursos/vistas/','recursos/miniaturas/'));
@@ -379,7 +439,7 @@ for (const button of sheetButtons) {
     }
   });
 }
-for (const link of document.querySelectorAll('.mount-sheet a[href*="luz="]')) {
+for (const link of document.querySelectorAll('.mount-sheet a[href*="luz="], .quote-card a[href*="luz="]')) {
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     if (!editor) return;

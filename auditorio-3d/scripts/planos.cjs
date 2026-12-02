@@ -14,10 +14,10 @@ function csv(name,headers,rows){
  const esc=v=>'"'+String(v).replaceAll('"','""')+'"';
  fs.writeFileSync(path.join(out,name),'\ufeff'+[headers,...rows].map(row=>row.map(esc).join(';')).join('\n')+'\n');
 }
-csv('patch-propuesto.csv',['Universo Art-Net','Ramal','Orden','ID de campo','Tipo','Inicio propuesto','Fin del bloque reservado','Modo y huella real (completar)','X (m)','Z (m)','Cota de referencia (m)','ID de maqueta','Prueba en sala'],ramas.flatMap(r=>r.puntos.map((p,i)=>[r.u,r.id,i+1,p.codigo,p.tipo,addr(p.canal),addr(p.canal+p.slots-1),'',fmt(p.pos[0]),fmt(p.pos[1]),fmt(r.y),p.visor,''])));
+csv('patch-propuesto.csv',['Universo Art-Net','Ramal','Orden','ID de campo','Tipo','Inicio propuesto','Fin del bloque reservado','Modo y huella real (completar)','X (m)','Z (m)','Cota de referencia (m)','ID de maqueta','Prueba en sala','Modelo cotizado LIGHTMAX PRO','Modo anunciado'],ramas.flatMap(r=>r.puntos.map((p,i)=>[r.u,r.id,i+1,p.codigo,p.tipo,addr(p.canal),addr(p.canal+p.slots-1),'',fmt(p.pos[0]),fmt(p.pos[1]),fmt(r.y),p.visor,'',p.cotizado?.modelo||'',p.cotizado?(p.cotizado.canales?p.cotizado.canales+' canales':'Por confirmar'):''])));
 csv('tendido-por-tramo.csv',['Universo','Ramal','Desde','Hasta','Distancia en planta (m)','Recorrido medido con subida y holgura (m)','Cable o conector instalado','Ensayo'],ramas.flatMap(r=>r.puntos.map((p,i)=>[r.u,r.id,i?r.puntos[i-1].codigo:'SPL-U'+r.u,p.codigo,i?fmt(Math.hypot(...p.pos.map((v,k)=>v-r.puntos[i-1].pos[k]))):'Medir desde salida', '', '', ''])));
 csv('potencia-por-zona.csv',['Zona de montaje','Equipos nuevos previstos','Cantidad','Tablero y circuito real','Tensión (V)','Modelos y corriente de placa','Corriente de arranque','Límite de enlace del fabricante','Recorrido medido (m)','Protección y sección validadas por electricista'],
-  ramas.map(r=>[r.id+' · '+r.nombre,[...new Set(r.puntos.map(p=>p.tipo))].join(' / '),r.puntos.length,'','','','','','','']));
+  ramas.map(r=>[r.id+' · '+r.nombre,[...new Set(r.puntos.map(p=>p.cotizado?.modelo||p.tipo))].join(' / '),r.puntos.length,'','','','','','','']));
 const familias={
  P1:{nombre:'PAR de piso (P1)',color:'#a53c0a',forma:'diamond'},
  P2:{nombre:'COB Cannon frontal (P2)',color:'#9c391b',forma:'hex'},
@@ -26,13 +26,14 @@ const familias={
  MH:{nombre:'Cabeza móvil (MH4–MH7)',color:'#6b2c69',forma:'triangle'},
  BL:{nombre:'Barra LED de piso (BL)',color:'#67482f',forma:'bar'},
  F:{nombre:'Fresnel de danza',color:'#086c56',forma:'square'},
- P:{nombre:'PAR LED RGBAW',color:'#316216',forma:'circle'},
+ P:{nombre:'PAR RGBAW de danza',color:'#316216',forma:'circle'},
+ ...Object.fromEntries(plan.cotizacion.partidas.map(p=>[p.modelo,{nombre:p.ramal+' · '+p.modelo,color:p.color,forma:p.forma}])),
  'PL-01':{nombre:'PL-01 · filas 1, 3 y 5',color:'#534297',forma:'diamond'},
  'LD-01':{nombre:'LD-01 · filas 2 y 4',color:'#086b91',forma:'bar'}
 };
 const existentes=plan.existentes.map(f=>({...f,etapa:'existente'}));
 const nuevos=ramas.flatMap(r=>r.puntos.map(f=>({...f,etapa:'nuevo',ramal:r.id,universo:r.u,
- familia:f.tipo==='Fresnel'?'F':f.tipo==='PAR LED RGBAW'?'P':f.tipo})));
+ familia:f.familia||f.tipo})));
 const totalNuevos=nuevos.length;
 const gruposFuturos=[
  {codigo:'AM',nombre:'Bañadores RGBW',cantidad:4,lugar:'Lados de las tarimas'},
@@ -48,11 +49,12 @@ function inventario(f){
   return [f.codigo,f.etapa,familias[f.familia].nombre,
     instalado?f.lugar:f.ramal,1,...f.pos.map(v=>fmt(v)),f.visor,universo,patch,control,
     instalado?'Posición aproximada; verificar placa, modo y dirección reales':
-    'Bloque reservado; verificar modo y huella DMX'];
+    'Bloque reservado; verificar modo y huella DMX',
+    f.cotizado?'LIGHTMAX PRO '+f.cotizado.modelo:''];
 }
-csv('inventario-iluminacion.csv',['ID de campo','Etapa','Familia','Ubicación / ramal','Cantidad','X (m)','Z (m)','ID de maqueta','Universo Art-Net','Canales observados o reservados','Estado de control','Validación'],
+csv('inventario-iluminacion.csv',['ID de campo','Etapa','Familia','Ubicación / ramal','Cantidad','X (m)','Z (m)','ID de maqueta','Universo Art-Net','Canales observados o reservados','Estado de control','Validación','Opción cotizada'],
  [...existentes.map(inventario),...nuevos.map(inventario),...gruposFuturos.map(f=>
-  [f.codigo,'futura',f.nombre,f.lugar,f.cantidad,'','','','','','Parche pendiente','Compra opcional'])]);
+  [f.codigo,'futura',f.nombre,f.lugar,f.cantidad,'','','','','','Parche pendiente','Compra opcional',''])]);
 const colors={ink:'#172722',fine:'#77867e',paper:'#f8f9f4',metal:'#191919',green:'#057357',control:'#007958',amber:'#9d5634',pl:'#554591',ld:'#167984'};
 const tr=(x,z)=>[425+x*19.8,203+(z+1.35)*19.8];
 const coords=(points)=>points.map(p=>tr(...p).map(n=>n.toFixed(2)).join(',')).join(' ');
@@ -82,23 +84,23 @@ function inventarioLeyenda(items,x=851){
    const grupo=items.filter(f=>f.etapa===etapa);
    if(!grupo.length)continue;
    s+=label(x,y,titulo,13,'start','font-weight="700" letter-spacing=".7"');
-   y+=24;
+   y+=22;
    for(const [id,f] of Object.entries(familias)){
      const n=grupo.filter(item=>item.familia===id).length;
      if(!n)continue;
      s+=marca(x+8,y-5,id,etapa,6)+label(x+24,y,f.nombre,14,'start')+
        label(1113,y,n,14,'end','font-weight="bold"');
-     y+=27;
+     y+=23;
    }
-   y+=15;
+   y+=11;
  }
  if(items.some(f=>f.etapa==='existente')){
    s+=label(x,y,'P1 y BL pendientes de DMX.',13,'start');y+=19;
    s+=label(x,y,'Ubicaciones existentes orientativas.',12,'start');y+=20;
  }
  if(items.some(f=>f.etapa==='nuevo')){
-   s+=label(x,y,'DI/DD · danza    PR · principal',13,'start');y+=19;
-   s+=label(x,y,'AL · sobre altar    PO · posterior',13,'start');y+=19;
+   s+=label(x,y,'PR / AL / PO · opción LIGHTMAX PRO',13,'start');y+=18;
+   s+=label(x,y,'DI / DD · diagonales de danza',13,'start');y+=18;
    s+=label(x,y,'S1–S5 en planta · filas de sala',13,'start');
  }
  return s;
@@ -111,7 +113,7 @@ function sheet(modo){
  const w=1140,h=592;
  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-labelledby="t d"><title id="t">${nombre[modo]}</title><desc id="d">Planta acotada de H21 con código por punto y leyenda por familia y estado de instalación.</desc><rect width="${w}" height="${h}" fill="${colors.paper}"/><g font-family="Helvetica,Arial,sans-serif" fill="${colors.ink}">`;
  s+=label(33,28,nombre[modo],22,'start','font-weight="bold"');
- s+=label(1113,27,'H21  /  SALÓN 01  ·  26.11.2026',12,'end','letter-spacing="1"');
+ s+=label(1113,27,'H21  /  SALÓN 01  ·  02.12.2026',12,'end','letter-spacing="1"');
  s+=line(33,44,1113,44,'#b6c2b8');
  s+=line(835,65,835,542,'#b6c2b8');
  const poly=(pts,fill,stroke,extra='')=>`<polygon points="${coords(pts)}" fill="${fill}" stroke="${stroke}" ${extra}/>`;

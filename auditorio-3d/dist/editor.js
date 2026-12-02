@@ -12,7 +12,7 @@ function iniciarEditor(model, coverage, setGroup, cameraLabel, revealAdded, desc
     banner:{x:plan.panel.x,y:plan.panel.base+plan.panel.h/2,z:plan.panel.z+.04},
     seats:{x:0,y:plan.sala.planoLectura,z:3.5}
   };
-  const names = {principal:'PAR del principal',front:'Frontal',top:'Superior',back:'Contraluz',left:'Danza izquierda',right:'Danza derecha',
+  const names = {principal:'Principal nuevo',front:'Frontal',top:'Superior',back:'Contraluz',left:'Danza izquierda',right:'Danza derecha',
     moving:'Cabezas móviles',bars:'Barras de piso',par:'PAR de piso',house:'Sala',
     ambient:'Bañadores laterales',pixels:'Barras de píxeles',music:'Móviles de música'};
   const fmt = n => Number(n).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -46,7 +46,8 @@ function iniciarEditor(model, coverage, setGroup, cameraLabel, revealAdded, desc
     el('p2-reference').hidden = !position;
     if (!position) el('p2-reference').open = false;
     const origin = isAdded(f) ? 'Añadida en esta sesión' : {existing:'Existente',proposed:'Propuesta base',future:'Ampliación futura'}[f.origin];
-    el('fixture-facts').textContent = (f.profile ? f.profile.key+' · '+f.profile.name+' · '+(f.added?'copia':'U0 '+f.profile.channels) : (f.codigoPlano?f.codigoPlano+' · óptica simulada':f.type))+' · '+origin+' · '+f.mount+' · '+fmt(f.y)+' m sobre el piso. '+
+    const equipment = f.modelo ? 'LIGHTMAX PRO '+f.modelo+' · opción cotizada' : f.codigoPlano ? f.codigoPlano+' · óptica simulada' : f.type;
+    el('fixture-facts').textContent = (f.profile ? f.profile.key+' · '+f.profile.name+' · '+(f.added?'copia':'U0 '+f.profile.channels) : equipment)+' · '+origin+' · '+f.mount+' · '+fmt(f.y)+' m sobre el piso. '+
       (position ? position+' en el montaje de referencia, visto desde las butacas. ' : '')+
       (!f.rangeZ ? 'Se desplaza a lo largo de su barra.' : f.group === 'house' ? 'Su eje es vertical. Mover este colgante recalcula el mapa de lux.' : 'Se desplaza dentro de su zona de montaje.');
     if(f.patch)el('fixture-facts').textContent+=' Parche propuesto · '+f.patch.id+' · ramal '+f.patch.ramal+' · U'+f.patch.universo+' / '+String(f.patch.inicio).padStart(3,'0')+'.';
@@ -65,7 +66,7 @@ function iniciarEditor(model, coverage, setGroup, cameraLabel, revealAdded, desc
           const section = document.createElement('optgroup'); section.label = names[f.group];
           sections.set(f.group,section); list.append(section);
         }
-        const name=p2Positions[f.id] ? 'P2 · '+p2Positions[f.id] : names[f.group]+' · '+(f.profile ? f.profile.key+' '+f.profile.name : f.codigoPlano||f.type)+' '+(indexOf(f.id)+1);
+        const name=p2Positions[f.id] ? 'P2 · '+p2Positions[f.id] : f.modelo ? f.patch.id+' · '+f.modelo : names[f.group]+' · '+(f.profile ? f.profile.key+' '+f.profile.name : f.codigoPlano||f.type)+' '+(indexOf(f.id)+1);
         sections.get(f.group).append(new Option(name,f.id));
       }
       list.dataset.signature = signature;
@@ -89,7 +90,7 @@ function iniciarEditor(model, coverage, setGroup, cameraLabel, revealAdded, desc
   }
   function setDetailName() {
     const f = current();
-    if (f) el('view-name').textContent = p2Positions[f.id] ? 'P2 · '+p2Positions[f.id] : f.type+' '+(indexOf(f.id)+1)+' · '+names[f.group];
+    if (f) el('view-name').textContent = p2Positions[f.id] ? 'P2 · '+p2Positions[f.id] : f.modelo ? f.patch.id+' · '+f.modelo : f.type+' '+(indexOf(f.id)+1)+' · '+names[f.group];
   }
   function applyPosition(id,x,z) {
     const f = fixtures().find(item=>item.id === id);

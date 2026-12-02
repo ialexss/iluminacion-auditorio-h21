@@ -313,13 +313,16 @@ function crearAuditorio(host, onPick, onCameraChange, onFirstFrame) {
       collar(-.28,.117,.025);collar(-.12,.134,.024);
       for(const sign of [-1,1])solid([sign*.138,-.05,0],[.053,.038,.090]);
       for(const y of [.04,.09,.14])solid([0,y,.123],[.21,.022,.025]);
-    }else if(type==='fresnel'){
-      depth=.147;radius=.115;bodyScale=[.146,.25,.146];collar(-.13,.153,.024);
+    }else if(type==='fresnel'||type==='hybrid'){
+      const hybrid=type==='hybrid';
+      depth=hybrid?.12:.147;radius=hybrid?.138:.115;bodyScale=hybrid?[.168,.17,.168]:[.146,.25,.146];
+      const bladeRadius=hybrid?.17:.145;
+      collar(-depth+.017,bladeRadius+.008,.024);
       for(const sign of [-1,1]){
-        solid([sign*.145,-.18,0],[.014,.108,.235],new T.Quaternion().setFromAxisAngle(v(0,0,1),sign*.32));
-        solid([0,-.182,sign*.145],[.232,.096,.014],new T.Quaternion().setFromAxisAngle(v(1,0,0),-sign*.32));
+        solid([sign*bladeRadius,-depth-.033,0],[.014,.108,.235],new T.Quaternion().setFromAxisAngle(v(0,0,1),sign*.32));
+        solid([0,-depth-.035,sign*bladeRadius],[.232,.096,.014],new T.Quaternion().setFromAxisAngle(v(1,0,0),-sign*.32));
       }
-      collar(.11,.14,.022,m.metal);
+      if(!hybrid)collar(.11,.14,.022,m.metal);
     }else if(type==='strip'){
       bodyGeo=geometries.box;bodyScale=[1.13,.085,.13];bodyY=0;depth=.052;
       for(const dx of [-.44,.44]){
@@ -346,7 +349,8 @@ function crearAuditorio(host, onPick, onCameraChange, onFirstFrame) {
       plate=new T.Mesh(geometries.box,m.metal);plate.scale.set(.14,.045,.14);
       holder.add(cable,plate);
     }else{
-      bodyScale=[.167,.175,.167];depth=.108;radius=.142;collar(-.09,.174,.022);
+      bodyScale=type==='flatPar'?[.167,.09,.167]:[.167,.175,.167];
+      depth=type==='flatPar'?.065:.108;radius=.142;collar(-depth+.018,.174,.022);
       if(type==='parFloor'){
         mounted(fixtureRoot,[0,.703-pivot.y,0],[.32,.06,.32]);
         for(const sign of [-1,1])shaft(mountYaw,[sign*.155,(.717-pivot.y)/2,0],.018,pivot.y-.717);
@@ -373,6 +377,16 @@ function crearAuditorio(host, onPick, onCameraChange, onFirstFrame) {
         pixels.setMatrixAt(i,new T.Matrix4().compose(v(0,-depth,(i-5.5)*.10),identity,v(.064,.015,.086)));
       }
       holder.add(pixels);
+    }else if(type==='hybrid'||type==='flatPar'){
+      const leds=new T.InstancedMesh(geometries.disc,lensMat,18);
+      let i=0;
+      for(const [row,count] of [4,5,5,4].entries()){
+        for(let col=0;col<count;col++){
+          const pos=v((col-(count-1)/2)*.047,-depth,(row-1.5)*.051);
+          leds.setMatrixAt(i++,new T.Matrix4().compose(pos,identity,v(.018,.012,.018)));
+        }
+      }
+      leds.userData={group,fixtureId:id};holder.add(leds);pickables.push(leds);
     }else{
       const lens=new T.Mesh(type==='strip'?geometries.box:geometries.disc,lensMat);
       lens.scale.copy(type==='strip'?v(1.04,.015,.070):v(radius,.014,radius));
@@ -418,9 +432,11 @@ function crearAuditorio(host, onPick, onCameraChange, onFirstFrame) {
   for(const p of plan.puentes){
     const pad=p.id==='left'?plan.danza[0]:p.id==='right'?plan.danza[1]:null;
     for(const {tipo,pos:[x,z],objetivo:target} of p.equipos){
-      const fresnel=tipo==='F';
+      const fresnel=tipo==='F'||p.codigo==='PR';
       const color=fresnel?'#ffe2be':pad?'#92baff':p.id==='back'?'#b19aff':'#ffe7cb';
-      lamp(p.id,[x,p.y-.32,z],target,color,fresnel?.29:.28,fresnel?100:72,fresnel?'fresnel':'wash',p.y);
+      const type=fresnel?'fresnel':p.codigo==='AL'?'hybrid':p.codigo==='PO'?'flatPar':'wash';
+      const halfAngle=p.cotizado?T.MathUtils.degToRad(p.cotizado.hazVisor/2):fresnel?.29:.28;
+      lamp(p.id,[x,p.y-.32,z],target,color,halfAngle,fresnel?100:72,type,p.y);
     }
   }
   for(const [i,{pos:[x,z],perfil}] of existentes.moving.entries()){
@@ -775,7 +791,7 @@ function crearAuditorio(host, onPick, onCameraChange, onFirstFrame) {
   }
   function fixtureInfo(l){
     const {group,type,source}=l;
-    const types={profile:'Perfil LED',fresnel:'Fresnel LED',wash:'PAR LED',parFloor:'PAR LED',moving:'Cabeza móvil',strip:'Barra LED',pixel:'Barra de píxeles',pendant:'Colgante RGBWL'};
+    const types={profile:'Perfil LED',fresnel:'Fresnel LED',hybrid:'PAR + Fresnel LED',flatPar:'PAR FLAT LED',wash:'PAR LED',parFloor:'PAR LED',moving:'Cabeza móvil',strip:'Barra LED',pixel:'Barra de píxeles',pendant:'Colgante RGBWL'};
     let mount,rangeX,rangeZ=null;
     if(group==='left'||group==='right'){
       const p=plan.porId[group];
@@ -793,7 +809,8 @@ function crearAuditorio(host, onPick, onCameraChange, onFirstFrame) {
     }
     const {x,y,z}=l.light.target.position;
     const campo=group==='house'&&!l.codigoPlano?null:patch.get(l.id);
-    return {id:l.id,group,profile:l.profile,aimLabel:l.aimLabel,origin:originOf(l),type:plan.porId[group]&&type==='wash'?'PAR LED RGBAW':types[type],x:source.x,y:source.y,z:source.z,mount,rangeX,rangeZ,added:l.added,
+    const tipo=campo?.cotizado?.tipo||(plan.porId[group]&&type==='wash'?'PAR LED RGBAW':types[type]);
+    return {id:l.id,group,profile:l.profile,modelo:campo?.cotizado?.modelo,aimLabel:l.aimLabel,origin:originOf(l),type:tipo,x:source.x,y:source.y,z:source.z,mount,rangeX,rangeZ,added:l.added,
       codigoPlano:l.codigoPlano||null,
       patch:campo?{id:campo.codigo,ramal:campo.ramal,universo:campo.universo,inicio:campo.canal}:null,
       emitter:{x:l.light.position.x,y:l.light.position.y,z:l.light.position.z},aim:{x,y,z},

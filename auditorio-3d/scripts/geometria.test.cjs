@@ -56,7 +56,18 @@ test('los 77 puntos de compra tienen códigos propios y excluyen el inventario e
     counts[tipo] = (counts[tipo] ?? 0) + 1;
     return counts;
   }, {});
-  assert.deepEqual(contarPor(nuevos, 'tipo'), { Fresnel: 4, 'PAR LED RGBAW': 28, 'LD-01': 18, 'PL-01': 27 });
+  assert.deepEqual(contarPor(nuevos, 'tipo'), {
+    Fresnel: 4, 'PAR LED RGBAW': 4, 'Fresnel LED bicolor': 8, 'PAR + Fresnel LED': 8,
+    'PAR FLAT LED': 8, 'LD-01': 18, 'PL-01': 27
+  });
+  const {partidas, cantidad, total} = plan.cotizacion;
+  assert.equal(cantidad, 24);
+  assert.equal(total, 7408);
+  assert.deepEqual(partidas.map(p=>[p.ramal,p.modelo,p.cantidad,p.subtotal]), [
+    ['PR','FL200DWEZ',8,3840], ['AL','FPL1815XI',8,2616], ['PO','PL1812FI',8,952]
+  ]);
+  assert.deepEqual(nuevos.filter(p=>p.cotizado).map(p=>p.codigo),
+    partidas.flatMap(({ramal,cantidad})=>Array.from({length:cantidad},(_,i)=>ramal+'-0'+(i+1))));
   assert.deepEqual(contarPor(plan.existentes, 'familia'), { P3: 2, P2: 2, P4: 4, MH: 4, P1: 4, BL: 4 });
   assert.deepEqual(new Set(plan.existentes.filter(f => f.pendienteDMX).map(f => f.familia)), new Set(['P1', 'BL']));
 });

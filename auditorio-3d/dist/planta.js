@@ -61,6 +61,23 @@ const plantaAuditorio = (() => {
     const angulo=36*Math.PI/180,dx=2*Math.cos(angulo),dz=signo*2*Math.sin(angulo);
     return {a:[cx-dx,cz-dz],b:[cx+dx,cz+dz],y:6.96,alturaProvisional:true};
   }
+  const cotizacion={
+    marca:'LIGHTMAX PRO', fecha:'28 de noviembre de 2026', garantia:12,
+    porPuente:{
+      PR:{modelo:'FL200DWEZ', tipo:'Fresnel LED bicolor', precio:480, hazVisor:30, color:'#1b63a2', forma:'square',
+        especificaciones:'LED CW + WW de 200 W · 2.700–6.500 K · CRI > 90 · DMX · zoom electrónico de 15° a 45°',
+        uso:'Blanco frontal sobre los rostros. El zoom permite ajustar el haz desde el puente principal.',
+        imagen:'fresnel-fl200dxe.jpg', leyendaImagen:'Imagen de la marca FL200DXE. El código de la oferta es FL200DWEZ. Identidad pendiente de confirmación.'},
+      AL:{modelo:'FPL1815XI', tipo:'PAR + Fresnel LED', precio:327, hazVisor:32, color:'#75429a', forma:'hex', canales:8,
+        especificaciones:'270 W · 18 × 15 W RGBWA+UV 6 en 1 · cuatro viseras · DMX de 8 canales · regulación suave de 16 bits · sin parpadeo',
+        uso:'Luz superior de banda y voces en blanco o color. Las viseras ayudan a limitar el derrame hacia pantallas y butacas.',
+        imagen:'esquema-fpl1815xi.webp', leyendaImagen:'Representación esquemática del visor. Foto del modelo pendiente.'},
+      PO:{modelo:'PL1812FI', tipo:'PAR FLAT LED', precio:119, hazVisor:25, color:'#287465', forma:'circle', canales:8,
+        especificaciones:'216 W · 18 × 12 W RGBWA+UV 6 en 1 · haz anunciado de 25° + 45° · DMX de 8 canales · regulación suave de 16 bits · sin parpadeo',
+        uso:'Contraluz de color desde el puente posterior para separar a los intérpretes del fondo.',
+        imagen:'esquema-pl1812fi.webp', leyendaImagen:'Representación esquemática del visor. Foto del modelo pendiente.'}
+    }
+  };
   const puentes=[
     {id:'left',codigo:'DI',nombre:'Danza izquierda',...diagonal(-1),tipos:['F','P','P','F']},
     {id:'right',codigo:'DD',nombre:'Danza derecha',...diagonal(1),tipos:['F','P','P','F']},
@@ -71,7 +88,8 @@ const plantaAuditorio = (() => {
   const porId=Object.fromEntries(puentes.map(p=>[p.id,p]));
   function punto(p,t) {return p.a.map((valor,i)=>valor+t*(p.b[i]-valor));}
   for(const p of puentes){
-    const tipos=p.tipos||Array(8).fill('P');
+    p.cotizado=cotizacion.porPuente[p.codigo];
+    const tipos=p.tipos||Array(8).fill(p.cotizado.modelo);
     p.equipos=tipos.map((tipo,i)=>{
       const pos=punto(p,(i+.5)/tipos.length);
       let objetivo;
@@ -95,13 +113,22 @@ const plantaAuditorio = (() => {
   const ramas=[];
   let canal=1;
   for(const p of puentes){
-    const puntos=p.equipos.map(({tipo,numero,pos})=>{
-      const eq={codigo:p.codigo+'-'+pad(numero),tipo:tipo==='F'?'Fresnel':'PAR LED RGBAW',pos,
+    const puntos=p.equipos.map(({tipo:familia,numero,pos})=>{
+      const tipo=p.cotizado?.tipo||(familia==='F'?'Fresnel':'PAR LED RGBAW');
+      const eq={codigo:p.codigo+'-'+pad(numero),familia,tipo,cotizado:p.cotizado,pos,
         canal,slots:16,visor:p.id+'-'+numero};
       canal+=16;return eq;
     });
     ramas.push({id:p.codigo,nombre:p.nombre,u:1,y:p.y,puntos});
   }
+  cotizacion.partidas=ramas.filter(r=>cotizacion.porPuente[r.id]).map(r=>{
+    const {cotizado} = r.puntos[0];
+    return {...cotizado, ramal:r.id, puente:r.nombre, cantidad:r.puntos.length,
+      puntos:r.puntos[0].codigo+' a '+r.puntos.at(-1).codigo, visor:r.puntos[0].visor,
+      subtotal:cotizado.precio*r.puntos.length};
+  });
+  cotizacion.total=cotizacion.partidas.reduce((suma,p)=>suma+p.subtotal,0);
+  cotizacion.cantidad=cotizacion.partidas.reduce((suma,p)=>suma+p.cantidad,0);
   canal=1;
   // Tres ramales con tres columnas contiguas cada uno. Serpentina vertical en cada columna.
   for(let sector=0;sector<3;sector++){
@@ -158,7 +185,7 @@ const plantaAuditorio = (() => {
     existentes.push({codigo:'BL-'+pad(i+1),familia:'BL',grupo:'bars',visor:'bars-'+(i+1),
       pos:[x,panel.z+.49],lugar:'Piso del escenario',pendienteDMX:true});
   }
-  return {ramales:ramas,anchoSala,anchoAltar,fondoAltar,frenteAltar,bordeAltar,curvaFrontal,nivelAltar,escaleraLateral,escaleraCentral,arranqueDerecho,limiteSala,extremoPB,
+  return {ramales:ramas,cotizacion,anchoSala,anchoAltar,fondoAltar,frenteAltar,bordeAltar,curvaFrontal,nivelAltar,escaleraLateral,escaleraCentral,arranqueDerecho,limiteSala,extremoPB,
     contorno,izquierda,derecha,fondo,ladoIzq,ladoDer,danza,enTarima,pantallas,paredEn,puentes,porId,punto,filasSala,asientos,
     ingreso:{x:ladoDer,z:3.1,ancho:2},
     sala:{altura:alturaSala,techo:8.4,planoLectura:.75,haz:41,

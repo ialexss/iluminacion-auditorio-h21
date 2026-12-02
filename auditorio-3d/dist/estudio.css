@@ -24,6 +24,7 @@ button:disabled, input:disabled { opacity: .45; cursor: default; }
 [hidden] { display: none !important; }
 .page { width: min(1520px, 100%); margin: auto; padding: 0 clamp(18px, 4.4vw, 76px) clamp(30px, 6vw, 88px); }
 .skip { position: fixed; top: -5rem; left: 1rem; z-index: 8; background: white; padding: 12px; }
+.skip:not(:focus) { clip-path: inset(50%); }
 .skip:focus { top: 12px; }
 .intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: clamp(26px, 3.2vw, 53px) 0 clamp(21px, 2.3vw, 36px); }
 .kicker, .viewer-type, .calc-controls label { font: 500 .69rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .085em; }
@@ -332,6 +333,30 @@ select { max-width: 100%; background: var(--paper); height: 36px; border: 1px so
 .fixture-key small {margin-left:auto;white-space:nowrap;font-weight:500;font-size:.77rem;color:var(--muted);}
 .fixture-key p,.installed-key p {font-size:.88rem;line-height:1.4;margin:2px 0;color:var(--muted);}
 .fixture-key a,.installed-key a {font-size:.79rem;}
+.quote-intro {margin:0 0 20px;max-width:65ch;color:var(--muted);}
+.quote-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.quote-card {display:flex;flex-direction:column;border:1px solid var(--line);border-top:3px solid var(--fixture-color);background:#fff;}
+.quote-card-copy,.quote-cost {padding:14px 16px;}
+.quote-bridge {font-size:.77rem;color:var(--muted);line-height:1.4;}
+.quote-bridge span {color:var(--fixture-color);font-weight:700;margin-right:4px;}
+.quote-card h3 {margin:4px 0 0;font-size:clamp(1.25rem,2.1vw,1.9rem);letter-spacing:-.04em;}
+.quote-kind,.quote-specs {color:var(--muted);font-size:.83rem;}
+.quote-visuals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid var(--line);}
+.quote-card figure {margin:0;}
+.quote-card figure + figure {border-inline-start:1px solid var(--line);}
+.quote-card figure a {display:grid;place-items:center;background:#edf0ec;height:clamp(130px,15vw,210px);}
+.quote-catalog a {background:#f7f7f6;}
+.quote-card img {display:block;width:100%;height:100%;min-height:0;object-fit:contain;}
+.quote-card figcaption {padding:8px 10px;font-size:.76rem;color:var(--muted);}
+.quote-photo-fallback {padding:10px;font-size:.82rem;text-align:center;}
+.quote-card-copy>p + p {margin-top:6px;}
+.quote-card-copy>a {display:inline-block;margin-top:7px;font-size:.83rem;}
+.quote-cost {display:flex;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;margin-top:auto;border-top:1px solid var(--line);font-size:.88rem;font-variant-numeric:tabular-nums;}
+.quote-total {display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;margin:16px 0 12px;padding:14px 16px;background:#e8eeea;}
+.quote-total>b {font-size:1.45rem;white-space:nowrap;}
+.quote-total p,.quote-scope {color:var(--muted);font-size:.86rem;}
+.quote-scope {margin-bottom:8px;}
+@media(max-width:760px){.quote-grid{grid-template-columns:1fr}.quote-card figure a{height:clamp(150px,43vw,250px)}}
 .installed-key dt {font-size:.86rem;color:#85452d;}
 .installed-key dt span {display:block;font-weight:400;color:var(--muted);}
 .installed-key dd {margin:0;font-size:.94rem;}

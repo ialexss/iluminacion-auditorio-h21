@@ -2,13 +2,13 @@
 
 La [web del proyecto](https://lucesh21.landydrop.com/) reúne la maqueta, la planta acotada, la iluminación por escenas y los documentos para preparar el montaje.
 
-## Revisión del 26 de noviembre de 2026
+## Revisión del 2 de diciembre de 2026
 
 El salón mide 34,34 m de ancho y el altar 19,42 × 5,78 m. La cota de 12,14 m abarca el tramo desde el arranque lateral derecho hasta la línea transversal. Cada puente de danza mide 4,00 m de largo en diagonal. Su altura de 6,96 m en el visor es provisional. Las otras referencias verticales tomadas desde el piso son 7,60 m al empezar el altar y 6,95 m en el altar.
 
 - **Danza.** Dos Fresnel y dos PAR LED RGBAW por tarima.
-- **Escenario.** Ocho PAR RGBAW adicionales en el principal, ocho sobre el altar y ocho en el puente posterior.
-- **Sala.** Cinco filas de nueve puntos del DUC de julio. Se alternan filas de PL-01 y LD-01, con 27 y 18 puntos respectivamente. La distribución base suma 77 puntos nuevos. Los 28 PAR nuevos son de tipo SlimPAR RGBAW. Las 10 luminarias decorativas siguen en la ampliación futura.
+- **Escenario.** La opción LIGHTMAX PRO ocupa 24 de los 77 puntos de compra base. Ocho FL200DWEZ dan blanco frontal en el principal, ocho FPL1815XI iluminan desde arriba y ocho PL1812FI dan contraluz. La cotización del 28 de noviembre de 2026 suma US$ 7.408,00 sin factura. Los ocho frontales existentes se conservan. Chauvet DJ queda como referencia investigada en internet.
+- **Sala.** Cinco filas de nueve puntos del DUC de julio, con 27 PL-01 y 18 LD-01. Las fichas de compra de sala y las ocho luminarias de las diagonales quedan fuera de la oferta de escenario. Las diez luminarias decorativas siguen en la ampliación futura.
 - **Cableado.** U0 conserva el parche existente. Los cuatro PAR P1 y las cuatro barras LED de piso tienen conexión DMX pendiente. U1 distribuye los cinco ramales de puentes y U2 los tres de sala. La [ficha de montaje](auditorio-3d/dist/recursos/puentes/ficha-montaje.pdf), el [parche preliminar](auditorio-3d/dist/recursos/puentes/patch-propuesto.csv) y la [hoja de tendido](auditorio-3d/dist/recursos/puentes/tendido-por-tramo.csv) permiten revisar rutas, equipos y modos en sitio.
 
 ## Abrir y usar

@@ -27,12 +27,13 @@ async function main() {
     await page.locator('#viewer').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => typeof model !== 'undefined' && model && document.querySelector('#poster').hidden,
       null, { timeout: 35000 });
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       const viewer = document.querySelector('#viewer');
       viewer.style.width = '1100px';
       viewer.style.height = '500px';
       model.setQuality('high');
       model.labels(false);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
 
     for (const montaje of montajes.length ? montajes : modos) {
@@ -41,35 +42,29 @@ async function main() {
       for (const escena of escenas) {
         await page.evaluate(cue => applyPreset(cue), escena);
         for (const angulo of angulos) {
-          const { imagenes, pixeles } = await page.evaluate(async cameraName => {
+          const { imagenes, pixeles } = await page.evaluate(cameraName => {
             setCamera(cameraName);
             const { camera, scene, renderer } = model.exportScene();
             renderer.render(scene, camera);
-
-            // Leer el framebuffer antes de que el compositor libere el dibujo de WebGL.
-            const gl = renderer.getContext();
-            const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
-            const frame = new Uint8Array(width * height * 4);
-            gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, frame);
-            let pixeles = 0;
-            for (let offset = 3; offset < frame.length; offset += 4) {
-              if (frame[offset] > 32) pixeles++;
-            }
-            const snapshot = renderer.domElement.toDataURL('image/png');
-            const modelImage = new Image();
-            modelImage.src = snapshot;
-            await modelImage.decode();
 
             const full = document.createElement('canvas');
             full.width = 1100;
             full.height = 500;
             const ctx = full.getContext('2d');
+            // Copiar el cuadro antes de que el compositor libere el dibujo de WebGL.
+            const { width, height } = full;
+            ctx.drawImage(renderer.domElement, 0, 0, width, height);
+            const frame = ctx.getImageData(0, 0, width, height).data;
+            let pixeles = 0;
+            for (let offset = 3; offset < frame.length; offset += 4) {
+              if (frame[offset] > 32) pixeles++;
+            }
+            ctx.globalCompositeOperation = 'destination-over';
             const fondo = ctx.createRadialGradient(550, 200, 30, 550, 200, 650);
             fondo.addColorStop(0, '#353535');
             fondo.addColorStop(1, '#181818');
             ctx.fillStyle = fondo;
             ctx.fillRect(0, 0, 1100, 500);
-            ctx.drawImage(modelImage, 0, 0, full.width, full.height);
 
             const thumb = document.createElement('canvas');
             thumb.width = 192;
